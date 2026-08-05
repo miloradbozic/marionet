@@ -18,6 +18,8 @@ export interface RunStats {
   model: string;
   status: string;
   durationMs: number;
+  /** Set when this run's steps came from a human demonstration, not the LLM loop. */
+  recordedBy?: "human";
   /** Model API calls made by this run (exploration turns + heal calls). */
   llmTurns: number;
   inputTokens: number;
@@ -72,6 +74,7 @@ export function computeRunStats(runDir: string, fallbackPricing?: { input: numbe
     model: meta.model,
     status: meta.status ?? "unknown (killed?)",
     durationMs: new Date(endedAt).getTime() - new Date(meta.startedAt).getTime(),
+    ...(meta.recordedBy ? { recordedBy: meta.recordedBy } : {}),
     llmTurns,
     inputTokens,
     outputTokens,
@@ -88,12 +91,16 @@ export function renderRunStats(s: RunStats): string {
   const replay = s.replay
     ? `yes, via ${s.replay.via}: ${s.replay.skills.join(" -> ")} (${s.replay.steps} steps, ${s.replay.heals} heal(s))`
     : "no (model drove every step)";
+  const llmLine =
+    s.recordedBy === "human"
+      ? `steps:    ${s.llmTurns} recorded action(s) (human-demonstrated, 0 LLM calls)`
+      : `llm:      ${s.llmTurns} turn(s), ${s.inputTokens.toLocaleString()} in / ${s.outputTokens.toLocaleString()} out tokens`;
   return [
     `run:      ${s.runId}`,
     `task:     ${s.task}`,
     `status:   ${s.status}`,
     `duration: ${secs}s`,
-    `llm:      ${s.llmTurns} turn(s), ${s.inputTokens.toLocaleString()} in / ${s.outputTokens.toLocaleString()} out tokens`,
+    llmLine,
     `cost:     ${cost}`,
     `replay:   ${replay}`,
   ].join("\n");

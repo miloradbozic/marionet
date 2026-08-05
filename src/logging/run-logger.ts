@@ -11,6 +11,8 @@ export interface RunMeta {
   maxCostUsd: number;
   /** $/MTok at run time, snapshotted so past runs stay costable after config changes. */
   pricing?: { input: number; output: number };
+  /** Set when this run's steps came from a human demonstration (`marionet record`), not the LLM loop. */
+  recordedBy?: "human";
   policySnapshot: PolicyConfig;
   policySourcePath: string;
   startedAt: string;
@@ -42,6 +44,7 @@ export class RunLogger {
       maxTurns: number;
       maxCostUsd: number;
       pricing?: { input: number; output: number };
+      recordedBy?: "human";
       policySnapshot: PolicyConfig;
       policySourcePath: string;
     },
@@ -61,6 +64,7 @@ export class RunLogger {
       maxTurns: opts.maxTurns,
       maxCostUsd: opts.maxCostUsd,
       ...(opts.pricing ? { pricing: opts.pricing } : {}),
+      ...(opts.recordedBy ? { recordedBy: opts.recordedBy } : {}),
       policySnapshot: opts.policySnapshot,
       policySourcePath: opts.policySourcePath,
       startedAt: new Date().toISOString(),
